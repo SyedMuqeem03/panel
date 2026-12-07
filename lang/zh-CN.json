@@ -7355,7 +7355,7 @@
     "npm ci, runs before it starts": "npm ci，在开始前运行",
     "npm test, must pass before it hands back": "npm test，交付前必须通过",
     "of": "共",
-    "of :account": ":account 的",
+    "of :account": "（账户：:account）",
     "of :count": "/ :count",
     "of :count running": "运行中（共 :count 个）",
     "of :count vCPU": "共 :count 个 vCPU",
