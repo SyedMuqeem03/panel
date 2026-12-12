@@ -212,7 +212,7 @@ test('the account’s page counts apps by machine and name, with an app’s copi
         );
 });
 
-test('a read says what started the deploy: a push held until the one before it finished, a deploy hook, or a retry', function () {
+test('a read says what started the deploy: a push held until the one before it finished, a deploy hook, or a retry that keeps the cause', function () {
     secretsBao();
     $workspace = Workspace::factory()->onPlan(Plan::Pro)->create();
     secretsAccount($workspace);
@@ -233,7 +233,7 @@ test('a read says what started the deploy: a push held until the one before it f
     $held->refresh()->forceFill(['state' => 'succeeded', 'finished_at' => now()])->save();
     // What DeployHooks asks for a push GitLab sent to the app's deploy hook.
     expect($pushes->deployCommit($machine, 'shop', str_repeat('d', 40), 'main', DeployHooks::GENERIC.':gitlab')['started'])->toBeTrue();
-    $queue->retry($held->refresh(), $workspace->owner);
+    expect($queue->retry($held->refresh(), $workspace->owner)->trigger)->toBe('push');
 
     $reads = Activity::query()->where('action', 'secret.read')->orderBy('id')->get();
     expect($reads)->toHaveCount(4)
@@ -242,17 +242,71 @@ test('a read says what started the deploy: a push held until the one before it f
             [],
             ['held' => true, 'trigger' => 'push'],
             ['trigger' => 'hook:gitlab'],
-            ['retry' => true],
+            ['retry' => true, 'trigger' => 'push'],
         ])
         ->and($reads->map(fn (Activity $read) => ActivityLine::describe($read, true)['after'])->all())->toBe([
             'DB_PASSWORD from secret/shop (OpenBao at bao.example.com)',
             'DB_PASSWORD from secret/shop (OpenBao at bao.example.com), after a push to its repository, once the deploy before it finished',
             'DB_PASSWORD from secret/shop (OpenBao at bao.example.com), from a GitLab push to its deploy hook',
-            'DB_PASSWORD from secret/shop (OpenBao at bao.example.com), for a deploy sent again',
+            'DB_PASSWORD from secret/shop (OpenBao at bao.example.com), for a deploy sent again, after a push to its repository',
         ])
         // The deploy's own line says the same, from the same words.
         ->and(Activity::query()->where('action', 'service.deploy')->orderBy('id')->get()->map(fn (Activity $deploy) => ActivityLine::describe($deploy, true)['after'])->all())
-        ->toBe([null, 'after a push to its repository', 'from a GitLab push to its deploy hook', null]);
+        ->toBe([null, 'after a push to its repository', 'from a GitLab push to its deploy hook', 'after a push to its repository']);
+});
+
+test('the hand-off is newer than the deploy’s own line, sent now, again or by a retry', function () {
+    secretsBao();
+    $workspace = Workspace::factory()->onPlan(Plan::Pro)->create();
+    secretsAccount($workspace);
+    $machine = secretsMachine($workspace);
+    $env = ['DB_PASSWORD' => 'bao://secret/shop#DB_PASSWORD'];
+
+    $job = secretsDeploy($machine, $env);
+    app(DaemonJobQueue::class)->retry($job->refresh(), $workspace->owner);
+    // Sent once a transaction commits, as a request's own deploys are.
+    DaemonJobQueue::afterCommit(fn () => secretsDeploy($machine, $env));
+
+    $actions = Activity::query()->whereIn('action', ['service.deploy', 'secret.read'])->orderBy('id')->pluck('action')->all();
+    expect($actions)->toBe(['service.deploy', 'secret.read', 'service.deploy', 'secret.read', 'service.deploy', 'secret.read']);
+});
+
+test('a line names a few settings and secrets, then how many more, in the log and in its export', function () {
+    $names = array_map(fn (int $n) => "SETTING_{$n}", range(1, 12));
+    $read = (new Activity)->forceFill(['action' => 'secret.read', 'subject' => 'shop', 'meta' => ['account' => 'bao.example.com', 'secrets' => ['secret/a', 'secret/b'], 'settings' => $names]]);
+    $few = (new Activity)->forceFill(['action' => 'secret.read', 'subject' => 'shop', 'meta' => ['secrets' => ['secret/a'], 'settings' => array_slice($names, 0, 5)]]);
+    $used = (new Activity)->forceFill(['action' => 'secret.token_used', 'subject' => 'shop', 'meta' => ['host' => 'bao.example.com', 'settings' => $names]]);
+
+    expect(ActivityLine::describe($read, true)['after'])->toBe('SETTING_1, SETTING_2, SETTING_3, SETTING_4, SETTING_5 and 7 more from secret/a, secret/b (OpenBao at bao.example.com)')
+        ->and(ActivityLine::describe($few, true)['after'])->toBe('SETTING_1, SETTING_2, SETTING_3, SETTING_4, SETTING_5 from secret/a')
+        ->and(ActivityLine::describe($used, true)['after'])->toStartWith('(SETTING_1, SETTING_2, SETTING_3, SETTING_4, SETTING_5 and 7 more from OpenBao at bao.example.com)');
+
+    app()->setLocale('de');
+    expect(ActivityLine::describe($read, true)['after'])->toContain('SETTING_5 und 7 weitere');
+});
+
+test('a held push released by someone else’s cancel is recorded apart from that request', function () {
+    secretsBao();
+    $workspace = Workspace::factory()->onPlan(Plan::Pro)->create();
+    secretsAccount($workspace);
+    $machine = secretsMachine($workspace);
+    $machine->forceFill(['app_settings' => ['shop' => ['deploy_on_push' => true]]])->save();
+    $first = secretsDeploy($machine, ['DB_PASSWORD' => 'bao://secret/shop#DB_PASSWORD'], ['commit' => str_repeat('b', 40)]);
+    app(DeployOnPush::class)->handle([$workspace->id], 'acme/shop', 'main', str_repeat('c', 40), fn (?string $url) => $url === 'https://example.com/acme/shop.git');
+    $held = DaemonJob::query()->where('held', true)->sole();
+    Activity::query()->where('action', 'secret.read')->delete();
+
+    // The push runs as the workspace owner, who cancels the deploy before it from their browser.
+    $this->actingAs($workspace->owner)->withHeader('User-Agent', 'Owner browser')
+        ->postJson(route('workspace.machines.jobs.abandon', [$workspace, $machine, $first]))->assertOk();
+
+    $read = Activity::query()->where('action', 'secret.read')->sole();
+    expect($held->refresh()->held)->toBeFalse()
+        ->and($read->user_id)->toBe($workspace->owner->id)
+        ->and($read->meta)->toMatchArray(['held' => true, 'trigger' => 'push', 'job' => $held->id])->not->toHaveKeys(['via', 'client', 'call'])
+        ->and($read->source)->toBe('system')
+        ->and([$read->ip, $read->user_agent, $read->request_id])->toBe([null, null, null])
+        ->and($read->impersonation_session_id)->toBeNull();
 });
 
 test('a read for a copy on another machine, an import or another trigger says so', function (string $trigger, string $cause) {
