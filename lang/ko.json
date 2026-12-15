@@ -5220,7 +5220,7 @@
     "Only :service on :machine": ":machine의 :service만",
     "Only InnoDB tables are dumped at a single moment.": "한 시점에 덤프되는 건 InnoDB 테이블뿐이에요.",
     "Only ServerOS uses this name. It doesn’t change at :provider.": "이 이름은 ServerOS만 써요. :provider에서는 바뀌지 않아요.",
-    "Only a deploy that went live can be put back.": "이미 서비스 중인 배포만 복원할 수 있어요.",
+    "Only a deploy that went live can be put back.": "이전에 서비스된 배포만 복원할 수 있어요.",
     "Only a move that failed can be tried again.": "실패한 옮기기만 다시 시도할 수 있어요.",
     "Only a move that has switched over can be finished.": "전환한 옮기기만 끝낼 수 있어요.",
     "Only a move that’s ready can switch over.": "준비된 옮기기만 전환할 수 있어요.",
