@@ -3900,7 +3900,7 @@
     "It builds from a Dockerfile kept in :platform, not a repository. Put the Dockerfile in a repository, then read it again.": "Se construye con un Dockerfile guardado en :platform, no en un repositorio. Pon el Dockerfile en un repositorio y vuelve a leerlo.",
     "It builds in a throwaway container there, then uploads the result.": "Compila allí en un contenedor desechable y luego sube el resultado.",
     "It calls ServerOS with the read-only key :name (:prefix…), last used :when.": "Llama a ServerOS con la clave de solo lectura :name (:prefix…). Último uso: :when.",
-    "It calls ServerOS with the read-only key :name (:prefix…), not used yet. It’s off until you run it.": "Llama a ServerOS con la clave de solo lectura :name (:prefix…), que aún no se ha usado. Está desactivada hasta que la ejecutes.",
+    "It calls ServerOS with the read-only key :name (:prefix…), not used yet. It’s off until you run it.": "El flujo de trabajo llama a ServerOS con la clave de solo lectura :name (:prefix…). La clave aún no se ha usado. El flujo permanece desactivado hasta que lo ejecutes.",
     "It can read this workspace’s metrics and nothing else. Disconnecting this account revokes it.": "Solo puede leer las métricas de este espacio de trabajo. Al desconectar la cuenta, se revoca.",
     "It comes off :machines and :projects. Policies and status pages that follow it stop following it.": "Se quita de :machines y :projects. Las políticas y páginas de estado que la siguen dejan de seguirla.",
     "It comes out of the project. Nothing in any other environment is touched.": "Sale del proyecto. No se toca nada de ningún otro entorno.",

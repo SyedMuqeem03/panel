@@ -5458,7 +5458,7 @@
     "Opens an issue when a monitor stays down, a machine stays offline or a critical CVE turns up, comments as it changes and closes it when it’s fixed.": "当监控项持续不可用、机器持续离线或出现严重 CVE 时创建问题，在状态变化时添加评论，并在修复后关闭问题。",
     "Opens an issue when something stays broken, comments as it changes and closes it when it’s fixed.": "当故障持续时创建问题，随状态变化添加评论，修复后将其关闭。",
     "Opens issues as": "创建问题的身份",
-    "Operating system": "Operating system",
+    "Operating system": "操作系统",
     "Operating system packages waiting on :machineName, installed with :value. Your apps and databases in Docker aren’t touched.": ":machineName 上有待安装的操作系统软件包，将通过 :value 安装。Docker 中的应用和数据库不会被改动。",
     "Operational": "正常运行",
     "Operations": "运维",

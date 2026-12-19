@@ -5458,7 +5458,7 @@
     "Opens an issue when a monitor stays down, a machine stays offline or a critical CVE turns up, comments as it changes and closes it when it’s fixed.": "모니터가 계속 내려가 있거나, 머신이 오프라인이거나, 심각한 CVE가 나오면 이슈를 열고, 바뀌면 댓글을 달고, 고쳐지면 닫아요.",
     "Opens an issue when something stays broken, comments as it changes and closes it when it’s fixed.": "뭔가 계속 고장 나 있으면 이슈를 열고, 바뀌면 댓글을 달고, 고쳐지면 닫아요.",
     "Opens issues as": "이슈를 여는 계정",
-    "Operating system": "Operating system",
+    "Operating system": "운영 체제",
     "Operating system packages waiting on :machineName, installed with :value. Your apps and databases in Docker aren’t touched.": ":machineName에서 대기 중인 운영 체제 패키지, :value로 설치해요. Docker 안의 앱과 데이터베이스는 건드리지 않아요.",
     "Operational": "정상",
     "Operations": "작업",
